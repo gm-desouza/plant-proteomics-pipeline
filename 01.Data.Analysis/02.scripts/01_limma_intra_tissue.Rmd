@@ -1,0 +1,22 @@
+---
+title: "Documentação Metodológica: 01_limma_intra_tissue.R"
+bibliography: "C:/Users/Guilherme/PhD/03.Global.Assets/references.bib"
+---
+
+# Documentação Metodológica: `01_limma_intra_tissue.R`
+
+## 1. Dados de Entrada e Rastreabilidade
+- **Arquivos:** `03.procd/chl/chl_leaf_svw_filt.tsv` e `03.procd/chl/chl_bark_svw_filt.tsv` ($n = 7$ réplicas biológicas por estação; 14 amostras por tecido).
+- **Metadados e Versionamento:** Os arquivos de saída herdam a data de modificação (`YYYYMMDD`) dos arquivos de entrada e acompanham dicionários formais de metadados (`02.qc.diagnostics/meta_chl_<tecido>_svw_YYYYMMDD.tsv`).
+- **Referências:** Identificação e quantificação label-free via DIA-NN com algoritmo MaxLFQ [@Demichev2020_DIANN; @Cox2014_MaxLFQ].
+
+## 2. Filtragem de Valores Ausentes (`NA`) e Classificação Sazonal
+- **Critério:** Zeros convertidos para `NA`; mantidas proteínas com >= 4 de 7 réplicas válidas em pelo menos uma estação (`Summer` ou `Winter`), sem imputação prévia [@Lazar2016_MissingValues].
+- **Classificação (`Status_Season`):** Cada proteína recebe uma categoria exclusiva: `Summer_only`, `Up_in_Summer`, `NS`, `Up_in_Winter`, `Winter_only` ou `Partial_NA`.
+
+## 3. Transformação Log2 e Normalização
+- **Critério:** Transformação `log2` preservando a normalização MaxLFQ nativa (`limma::normalizeBetweenArrays(..., method = "none")`), validada via boxplots diagnósticos estratificados por estação [@Cox2014_MaxLFQ; @Demichev2020_DIANN].
+
+## 4. Modelagem Linear (`limma`)
+- **Modelo:** Regressão linear por grupo sazonal (`~ 0 + season_factor`) com contraste `Summer - Winter` (`logFC > 0` indica maior abundância no Verão) e moderação empírica de variância (`eBayes`) [@Ritchie2015_limma; @Smyth2004_eBayes].
+- **Correção de múltiplos testes:** Método de Benjamini-Hochberg (`adj.P.Val < 0.05`) [@Benjamini1995_FDR].

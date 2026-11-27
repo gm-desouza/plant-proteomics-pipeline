@@ -1,0 +1,27 @@
+---
+title: "Documentação Metodológica: 02_limma_inter_tissue.R"
+bibliography: "C:/Users/Guilherme/PhD/03.Global.Assets/references.bib"
+---
+
+# Documentação Metodológica: `02_limma_inter_tissue.R`
+
+## 1. Dados de Entrada e Rastreabilidade
+- **Arquivos:** `03.procd/chl/chl_leaf_svw_filt.tsv` e `03.procd/chl/chl_bark_svw_filt.tsv` ($n = 7$ réplicas biológicas por grupo; 28 amostras totais).
+- **Integração:** Matrizes unidas pela chave `Protein.Names`, com exportação de dicionário de metadados (`02.qc.diagnostics/meta_chl_inter_tissue_YYYYMMDD.tsv`) contendo contagens por filtro, fórmulas e direções de contraste.
+- **Referências:** Identificação e quantificação label-free via DIA-NN com algoritmo MaxLFQ [@Demichev2020_DIANN; @Cox2014_MaxLFQ].
+
+## 2. Filtragem de Valores Ausentes (`NA`) e Classificação Biológica
+- **Critério:** Zeros convertidos em `NA`; retidas proteínas com >= 4 de 7 réplicas válidas em pelo menos um dos 4 grupos (`Leaf_Summer`, `Leaf_Winter`, `Bark_Summer`, `Bark_Winter`), sem imputação prévia [@Lazar2016_MissingValues].
+- **Classificação por contraste (`Status_Overall`, `Status_Summer`, `Status_Winter`):** Proteínas são classificadas em categorias mutuamente exclusivas (`Leaf_only`, `Up_in_Leaf`, `NS`, `Up_in_Bark`, `Bark_only` ou `Partial_season_NA`), preservando proteínas tecido-específicas mesmo sem `logFC` quantitativo.
+
+## 3. Transformação Log2 e Normalização
+- **Critério:** Transformação `log2` mantendo intacta a normalização MaxLFQ nativa (`limma::normalizeBetweenArrays(..., method = "none")`) [@Cox2014_MaxLFQ; @Demichev2020_DIANN].
+
+## 4. Modelagem Linear (`limma`) e Contrastes Inter-Tecidos
+- **Modelo:** Fator combinado de 4 níveis (`~ 0 + group_factor`) ajustado via `lmFit` e moderação empírica de variância (`eBayes`) [@Ritchie2015_limma; @Smyth2004_eBayes].
+- **Contrastes (`logFC > 0` = maior abundância na Folha):**
+  1. `Leaf_vs_Bark_Overall`: `(Leaf_Summer + Leaf_Winter)/2 - (Bark_Summer + Bark_Winter)/2`
+  2. `Leaf_vs_Bark_Summer`: `Leaf_Summer - Bark_Summer`
+  3. `Leaf_vs_Bark_Winter`: `Leaf_Winter - Bark_Winter`
+  4. `Interaction_Tissue_x_Season`: `(Leaf_Summer - Leaf_Winter) - (Bark_Summer - Bark_Winter)`
+- **Correção de múltiplos testes:** Benjamini-Hochberg (`adj.P.Val < 0.05`) [@Benjamini1995_FDR].
